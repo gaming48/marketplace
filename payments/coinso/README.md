@@ -19,7 +19,7 @@ Protocol: [PROTOCOL.md](../../PROTOCOL.md). Image: `ghcr.io/getmikan/adapter-coi
 - Coinso's API does not document an idempotency-key guarantee for invoice creation. A retried create request can therefore create another invoice; the panel tracks only the invoice returned for its stored payment.
 - Refunds are not advertised by this adapter.
 
-In Coinso project settings, configure the webhook URL displayed by Mikan. Enable the payment success and failure notifications. Do not use the public API Key in place of the Secret Key.
+In Coinso project settings, configure the webhook URL displayed by Mikan. Do not use the public API Key in place of the Secret Key. Coinso test-mode invoices are never credited by this adapter, even when the simulator reports success. Telegram Stars are not available in test mode and, under Telegram's rules, may be used only for digital goods and services.
 
 ## Supported methods
 
