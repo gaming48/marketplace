@@ -33,6 +33,7 @@ func TestCoinsoCheckAndCreateInvoice(t *testing.T) {
 			t.Errorf("unexpected authorization header")
 		}
 		w.Header().Set("Content-Type", "application/json")
+
 		switch r.URL.Path {
 		case "/payment/methods":
 			if r.Method != http.MethodGet || r.URL.Query().Get("project_id") != "12345" {
@@ -65,6 +66,7 @@ func TestCoinsoCheckAndCreateInvoice(t *testing.T) {
 	if err := p.Check(context.Background(), settings); err != nil {
 		t.Fatalf("Check: %v", err)
 	}
+
 	inv, err := p.CreateInvoice(context.Background(), adapter.InvoiceRequest{
 		Settings: settings, PaymentID: 7, IdempotencyKey: "mikan-7", Amount: 12345,
 		Currency: "RUB", Description: "VPN month", ReturnURL: "https://panel.example/return",
@@ -108,19 +110,22 @@ func TestCoinsoStatusAndWebhook(t *testing.T) {
 	mac := hmac.New(sha256.New, []byte(testSecret))
 	_, _ = mac.Write(body)
 	sig := hex.EncodeToString(mac.Sum(nil))
+
 	id, err := p.Webhook(context.Background(), adapter.WebhookRequest{
 		Settings: adapter.Settings{"secret_key": testSecret},
-		Headers: http.Header{"X-Signature": []string{sig}},
-		Body: body,
+		Headers:  http.Header{"X-Signature": []string{sig}},
+		Body:     body,
 	})
 	if err != nil || id != "AbCd1234" {
 		t.Fatalf("Webhook: id=%q err=%v", id, err)
 	}
-	if _, err := p.Webhook(context.Background(), adapter.WebhookRequest{
+
+	_, err = p.Webhook(context.Background(), adapter.WebhookRequest{
 		Settings: adapter.Settings{"secret_key": testSecret},
-		Headers: http.Header{"X-Signature": []string{"00"}},
-		Body: body,
-	}); err == nil {
+		Headers:  http.Header{"X-Signature": []string{"00"}},
+		Body:     body,
+	})
+	if err == nil {
 		t.Fatal("forged webhook was accepted")
 	}
 }
