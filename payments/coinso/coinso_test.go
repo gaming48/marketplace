@@ -91,6 +91,10 @@ func TestCoinsoStatusAndWebhook(t *testing.T) {
 			if r.Header.Get("Authorization") != "" {
 				t.Error("status endpoint should not require authorization")
 			}
+			if r.URL.Query().Get("uuid") == "TstMode1" {
+				_, _ = w.Write([]byte(`{"success":true,"invoice_id":"TstMode1","status":"paid","amount":"123.45","currency":"RUB","test_mode":true}`))
+				return
+			}
 			_, _ = w.Write([]byte(`{"success":true,"invoice_id":"AbCd1234","status":"paid","amount":"123.45","currency":"XTR"}`))
 		default:
 			http.NotFound(w, r)
@@ -104,6 +108,13 @@ func TestCoinsoStatusAndWebhook(t *testing.T) {
 	}
 	if st.Status != adapter.StatusPaid || st.Amount != 12345 || st.Currency != "RUB" {
 		t.Fatalf("unexpected status: %#v", st)
+	}
+	testStatus, err := p.Status(context.Background(), adapter.Settings{"secret_key": testSecret}, "TstMode1")
+	if err != nil {
+		t.Fatalf("test-mode Status: %v", err)
+	}
+	if testStatus.Status != adapter.StatusPending {
+		t.Fatalf("test-mode invoice must not be marked paid: %#v", testStatus)
 	}
 
 	body := []byte(`{"event":"payment.success","invoice_id":"AbCd1234","amount":123.45,"currency":"RUB"}`)
