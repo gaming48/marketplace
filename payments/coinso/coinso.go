@@ -217,11 +217,11 @@ func (c *coinso) Status(ctx context.Context, s adapter.Settings, externalID stri
 
 	q := url.Values{"uuid": {externalID}}
 	var out struct {
-		Success   bool          `json:"success"`
-		Status    string        `json:"status"`
+		Success   bool           `json:"success"`
+		Status    string         `json:"status"`
 		Amount    flexibleAmount `json:"amount"`
-		InvoiceID string        `json:"invoice_id"`
-		TestMode  bool          `json:"test_mode"`
+		InvoiceID string         `json:"invoice_id"`
+		TestMode  bool           `json:"test_mode"`
 	}
 	if err := c.request(ctx, s, http.MethodGet, "/payment/status", q, nil, &out, false); err != nil {
 		return adapter.Status{}, err
