@@ -3,9 +3,9 @@
   "category": "payments",
   "name": {"ru": "Coinso", "en": "Coinso"},
   "description": {"ru": "Карты, СБП, криптовалюта, P2P и Telegram Stars через Coinso", "en": "Cards, SBP, cryptocurrency, P2P and Telegram Stars through Coinso"},
-  "version": "0.1.0",
+  "version": "0.1.1",
   "protocol": 1,
   "image": "ghcr.io/getmikan/adapter-coinso",
   "min_panel": "0.4.3",
-  "homepage": "https://github.com/gaming48/marketplace/tree/main/payments/coinso"
+  "homepage": "https://github.com/getmikan/marketplace/tree/main/payments/coinso"
 }
