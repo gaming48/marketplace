@@ -13,7 +13,7 @@ Protocol: [PROTOCOL.md](../../PROTOCOL.md). Image: `ghcr.io/getmikan/adapter-coi
 
 ## Behaviour
 
-- Creates a standard hosted checkout invoice. The payer chooses among the payment methods enabled for the project in Coinso's checkout page.
+- Creates a standard hosted checkout invoice explicitly denominated in RUB, even if the Coinso project's default currency is changed. The payer chooses among the payment methods enabled for the project in Coinso's checkout page. Crypto and Telegram Stars remain payment rails for the RUB-priced invoice; the adapter does not expose Coinso's separate foreign-currency invoice feature because Mikan protocol v1 validates RUB/USD/EUR minor units.
 - Checks invoice state with `GET /payment/status?uuid=<invoice_id>`. Coinso's `paid` maps to paid, `expired` and `failed` map to canceled, and `pending` remains pending.
 - Verifies `X-Signature` as hex HMAC-SHA256 of the raw webhook body, keyed with the project's Secret Key. Both `payment.success` and `payment.failed` callbacks are forwarded to the panel for an authoritative status lookup.
 - Coinso's API does not document an idempotency-key guarantee for invoice creation. A retried create request can therefore create another invoice; the panel tracks only the invoice returned for its stored payment.
