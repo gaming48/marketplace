@@ -7,5 +7,5 @@
   "protocol": 1,
   "image": "ghcr.io/getmikan/adapter-coinso",
   "min_panel": "0.4.3",
-  "homepage": "https://github.com/gaming48/marketplace/tree/feat/coinso-payment-adapter/payments/coinso"
+  "homepage": "https://github.com/gaming48/marketplace/tree/main/payments/coinso"
 }
