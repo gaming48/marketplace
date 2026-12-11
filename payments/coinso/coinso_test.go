@@ -85,7 +85,8 @@ func TestCoinsoStatusAndWebhook(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/payment/status":
-			if r.Method != http.MethodGet || r.URL.Query().Get("uuid") != "AbCd1234" {
+			id := r.URL.Query().Get("uuid")
+			if r.Method != http.MethodGet || (id != "AbCd1234" && id != "TstMode1") {
 				t.Errorf("unexpected status request: %s %s", r.Method, r.URL.String())
 			}
 			if r.Header.Get("Authorization") != "" {
