@@ -141,3 +141,31 @@ func TestCoinsoStatusAndWebhook(t *testing.T) {
 		t.Fatal("forged webhook was accepted")
 	}
 }
+
+func TestCoinsoWebhookEventFiltering(t *testing.T) {
+	p := &coinso{}
+	settings := adapter.Settings{"secret_key": testSecret}
+
+	sign := func(body []byte) string {
+		mac := hmac.New(sha256.New, []byte(testSecret))
+		_, _ = mac.Write(body)
+		return hex.EncodeToString(mac.Sum(nil))
+	}
+	call := func(body []byte) (string, error) {
+		return p.Webhook(context.Background(), adapter.WebhookRequest{
+			Settings: settings,
+			Headers:  http.Header{"X-Signature": []string{sign(body)}},
+			Body:     body,
+		})
+	}
+
+	if id, err := call([]byte(`{"event":"invoice.updated","invoice_id":"AbCd1234"}`)); err != nil || id != "" {
+		t.Fatalf("unknown event should be ignored: id=%q err=%v", id, err)
+	}
+	if id, err := call([]byte(`{"event":"payment.failed","invoice_id":"AbCd1234"}`)); err != nil || id != "AbCd1234" {
+		t.Fatalf("payment.failed should be forwarded for status verification: id=%q err=%v", id, err)
+	}
+	if _, err := call([]byte(`{"event":"payment.success","invoice_id":"invalid"}`)); err == nil {
+		t.Fatal("webhook with malformed invoice_id was accepted")
+	}
+}
