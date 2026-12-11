@@ -50,11 +50,6 @@ func (c *coinso) Info() adapter.Info {
 	}
 }
 
-type apiError struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
-}
-
 func (c *coinso) request(ctx context.Context, s adapter.Settings, method, path string, query url.Values, body any, out any, auth bool) error {
 	u := c.api + path
 	if len(query) != 0 {
@@ -93,8 +88,6 @@ func (c *coinso) request(ctx context.Context, s adapter.Settings, method, path s
 		return err
 	}
 	if resp.StatusCode/100 != 2 {
-		var e apiError
-		_ = json.Unmarshal(raw, &e)
 		switch resp.StatusCode {
 		case http.StatusUnauthorized:
 			return adapter.BadCredentials("Coinso refused the Secret Key")
@@ -108,11 +101,7 @@ func (c *coinso) request(ctx context.Context, s adapter.Settings, method, path s
 			if resp.StatusCode >= 500 {
 				return adapter.ProviderUnavailable(fmt.Sprintf("Coinso answered HTTP %d", resp.StatusCode))
 			}
-			msg := "Coinso refused the request"
-			if e.Message != "" {
-				msg += ": " + adapter.Truncate(e.Message, 160)
-			}
-			return adapter.Refused("coinso_http_"+strconv.Itoa(resp.StatusCode), msg)
+			return adapter.Refused("coinso_http_"+strconv.Itoa(resp.StatusCode), fmt.Sprintf("Coinso refused the request (HTTP %d)", resp.StatusCode))
 		}
 	}
 
