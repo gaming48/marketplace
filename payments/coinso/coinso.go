@@ -35,8 +35,8 @@ func (c *coinso) Info() adapter.Info {
 			{Key: "secret_key", Label: adapter.Text{"ru": "Секретный ключ", "en": "Secret key"}, Type: "string", Secret: true, Required: true, Pattern: `^[!-~]{1,200}$`},
 		},
 		Help: adapter.Text{
-			"ru": "ID проекта и Secret Key находятся в настройках проекта Coinso. Используйте именно Secret Key, а не публичный API Key. В настройках проекта укажите URL уведомлений, который показывает панель Mikan, и включите уведомления об успешной оплате и отмене.",
-			"en": "Find the project ID and Secret Key in your Coinso project settings. Use the Secret Key, not the public API Key. Set the webhook URL shown by the Mikan panel in the project settings and enable successful-payment and cancellation notifications.",
+			"ru": "ID проекта и Secret Key находятся в настройках проекта Coinso. Используйте именно Secret Key, а не публичный API Key. В настройках проекта укажите URL уведомлений, который показывает панель Mikan.",
+			"en": "Find the project ID and Secret Key in your Coinso project settings. Use the Secret Key, not the public API Key. Set the webhook URL shown by the Mikan panel in the project settings.",
 		},
 	}
 }
@@ -93,10 +93,14 @@ func (c *coinso) request(ctx context.Context, s adapter.Settings, method, path s
 	return nil
 }
 
-// Check uses the project's available-methods endpoint to validate that the project is
-// addressable. The API does not expose a dedicated credentials-check endpoint.
+var projectIDPattern = regexp.MustCompile(`^[0-9]{1,20}$`)
+
+// Check queries the methods enabled for the project. Coinso does not document a
+// separate "who am I" endpoint.
 func (c *coinso) Check(ctx context.Context, s adapter.Settings) error {
-	q := url.Values{"project_id": {s.String("project_id")}}
+	projectID := s.String("project_id")
+	if !projectIDPattern.MatchString(projectID) { return adapter.BadSettings("project_id must contain digits only") }
+	q := url.Values{"project_id": {projectID}}
 	var out struct {
 		Success bool `json:"success"`
 	}
@@ -105,35 +109,43 @@ func (c *coinso) Check(ctx context.Context, s adapter.Settings) error {
 	return nil
 }
 
-var invoiceIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+var invoiceIDPattern = regexp.MustCompile(`^[A-Za-z0-9]{8}$`)
 
 func (c *coinso) CreateInvoice(ctx context.Context, r adapter.InvoiceRequest) (adapter.Invoice, error) {
 	if r.Currency != "RUB" { return adapter.Invoice{}, adapter.BadRequest("Coinso invoices must be in RUB") }
 	if r.Amount <= 0 { return adapter.Invoice{}, adapter.BadRequest("amount must be positive") }
+	projectID := r.Settings.String("project_id")
+	if !projectIDPattern.MatchString(projectID) { return adapter.Invoice{}, adapter.BadSettings("project_id must contain digits only") }
+
+	// The standard hosted checkout lets the payer choose any method enabled for the
+	// project (cards, SBP, crypto, P2P or Stars). Coinso documents no idempotency header.
 	body := map[string]any{
-		"project_id": mustProjectID(r.Settings.String("project_id")),
+		"project_id": json.Number(projectID),
 		"amount": json.Number(adapter.FormatMinor(r.Amount)),
-		"custom": r.IdempotencyKey,
-		" integration_type": "standard",
+		"custom": adapter.Truncate(r.IdempotencyKey, 255),
+		"integration_type": "standard",
 	}
 	if d := strings.TrimSpace(r.Description); d != "" { body["description"] = adapter.Truncate(d, 255) }
-	if r.ReturnURL != "" { body["success_url"] = r.ReturnURL }
+	if r.ReturnURL != "" {
+		body["success_url"] = r.ReturnURL
+		body["fail_url"] = r.ReturnURL
+	}
 	if r.WebhookURL != "" { body["webhook_url"] = r.WebhookURL }
 	if r.ReceiptEmail != "" { body["client_email"] = r.ReceiptEmail }
+
 	var out struct {
 		Success bool   `json:"success"`
 		InvoiceID string `json:"invoice_id"`
 		PaymentURL string `json:"payment_url"`
-		Message string `json:"message"`
 	}
-	if err := c.request(ctx, r.Settings, http.MethodPost, "/payment/create", nil, body, &out, true); err != nil { return adapter.Invoice{}, err }
+	if err := c.request(ctx, r.Settings, http.MethodPost, "/payment/create", nil, body, &out, true); err != nil {
+		return adapter.Invoice{}, err
+	}
 	if !out.Success || !invoiceIDPattern.MatchString(out.InvoiceID) || !validHTTPSURL(out.PaymentURL) {
 		return adapter.Invoice{}, adapter.ProviderUnavailable("Coinso returned an invalid invoice or payment link")
 	}
 	return adapter.Invoice{ExternalID: out.InvoiceID, PayURL: out.PaymentURL}, nil
 }
-
-func mustProjectID(s string) json.Number { return json.Number(s) }
 
 func validHTTPSURL(raw string) bool {
 	u, err := url.Parse(raw)
@@ -158,19 +170,19 @@ func (c *coinso) Status(ctx context.Context, s adapter.Settings, externalID stri
 		Success bool `json:"success"`
 		Status string `json:"status"`
 		Amount flexibleAmount `json:"amount"`
-		Currency string `json:"currency"`
 		InvoiceID string `json:"invoice_id"`
 	}
-	if err := c.request(ctx, s, http.MethodGet, "/payment/status", q, nil, &out, false); err != nil { return adapter.Status{}, err }
+	if err := c.request(ctx, s, http.MethodGet, "/payment/status", q, nil, &out, false); err != nil {
+		return adapter.Status{}, err
+	}
 	if !out.Success { return adapter.Status{}, adapter.NotFound("Coinso has no such invoice") }
+	if out.InvoiceID != "" && out.InvoiceID != externalID {
+		return adapter.Status{}, adapter.ProviderUnavailable("Coinso answered about another invoice")
+	}
 	amount, ok := adapter.ParseMinor(string(out.Amount))
 	if !ok { return adapter.Status{}, adapter.ProviderUnavailable("Coinso returned an invalid invoice amount") }
-	currency := strings.ToUpper(out.Currency)
-	// Telegram Stars are denominated in XTR in the API, but Coinso documents the
-	// corresponding amount as RUB. Mikan's payment protocol compares monetary amounts
-	// in the invoice currency, so normalize Stars to RUB here.
-	if currency == "XTR" { currency = "RUB" }
-	if currency == "" { currency = "RUB" }
+	// Coinso invoices are priced in RUB. Its status currency can describe the latest
+	// payment rail (for example XTR or a crypto asset), while amount remains in RUB.
 	st := adapter.StatusPending
 	switch out.Status {
 	case "paid": st = adapter.StatusPaid
@@ -178,7 +190,7 @@ func (c *coinso) Status(ctx context.Context, s adapter.Settings, externalID stri
 	case "pending": st = adapter.StatusPending
 	default: return adapter.Status{}, adapter.ProviderUnavailable("Coinso returned an unknown invoice status")
 	}
-	return adapter.Status{Status: st, Amount: amount, Currency: currency}, nil
+	return adapter.Status{Status: st, Amount: amount, Currency: "RUB"}, nil
 }
 
 func (c *coinso) Webhook(_ context.Context, r adapter.WebhookRequest) (string, error) {
