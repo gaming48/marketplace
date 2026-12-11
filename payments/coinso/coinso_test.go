@@ -48,7 +48,7 @@ func TestCoinsoCheckAndCreateInvoice(t *testing.T) {
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 				t.Fatal(err)
 			}
-			if body["project_id"] != float64(12345) || body["amount"] != float64(123.45) || body["integration_type"] != "standard" {
+			if body["project_id"] != float64(12345) || body["amount"] != float64(123.45) || body["amount_currency"] != "RUB" || body["integration_type"] != "standard" {
 				t.Errorf("unexpected create body: %#v", body)
 			}
 			if _, ok := body["method"]; ok {
