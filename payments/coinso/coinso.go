@@ -220,6 +220,7 @@ func (c *coinso) Status(ctx context.Context, s adapter.Settings, externalID stri
 		Status    string        `json:"status"`
 		Amount    flexibleAmount `json:"amount"`
 		InvoiceID string        `json:"invoice_id"`
+		TestMode  bool          `json:"test_mode"`
 	}
 	if err := c.request(ctx, s, http.MethodGet, "/payment/status", q, nil, &out, false); err != nil {
 		return adapter.Status{}, err
@@ -241,7 +242,9 @@ func (c *coinso) Status(ctx context.Context, s adapter.Settings, externalID stri
 	st := adapter.StatusPending
 	switch out.Status {
 	case "paid":
-		st = adapter.StatusPaid
+		if !out.TestMode {
+			st = adapter.StatusPaid
+		}
 	case "expired", "failed":
 		st = adapter.StatusCanceled
 	case "pending":
