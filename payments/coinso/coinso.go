@@ -157,6 +157,7 @@ func (c *coinso) CreateInvoice(ctx context.Context, r adapter.InvoiceRequest) (a
 	body := map[string]any{
 		"project_id":       json.Number(projectID),
 		"amount":           json.Number(adapter.FormatMinor(r.Amount)),
+		"amount_currency":  "RUB",
 		"custom":           adapter.Truncate(r.IdempotencyKey, 255),
 		"integration_type": "standard",
 	}
