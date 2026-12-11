@@ -116,7 +116,7 @@ func TestListRealAdapters(t *testing.T) {
 			t.Errorf("%s: %+v", l.ID, l)
 		}
 	}
-	if strings.Join(ids, ",") != "cardlink,cryptobot,platega,rollypay,yookassa,telegram" {
+	if strings.Join(ids, ",") != "cardlink,coinso,cryptobot,platega,rollypay,telegram,yookassa" {
 		t.Fatalf("index list: %v", ids)
 	}
 }
@@ -149,8 +149,7 @@ func TestSignVerifyRoundTrip(t *testing.T) {
 		t.Fatal("index.json.sig without the release key")
 	}
 	idx, err := catalog.Open(data, string(sig), key)
-	if err != nil || idx.Version != 1 || len(idx.Adapters) != 6 || idx.Adapters[5].Digest != digestA || idx.Adapters[5].MinPanel != "0.4.3" ||
-		idx.Adapters[5].Category != "payments" || !bytes.Contains(data, []byte(`"category": "payments"`)) {
+	if err != nil || idx.Version != 1 || len(idx.Adapters) != 7 || !slices.ContainsFunc(idx.Adapters, func(e catalog.Entry) bool { return e.ID == "yookassa" && e.Digest == digestA && e.MinPanel == "0.4.3" && e.Category == "payments" }) || !bytes.Contains(data, []byte(`"category": "payments"`)) {
 		t.Fatalf("index: %v %+v", err, idx)
 	}
 
@@ -310,7 +309,7 @@ func TestReleasePlanOnlyChangedAdapter(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(p.Build) != 1 || p.Build[0].ID != "rollypay" || p.Build[0].Version != "9.0.0" || p.Build[0].Dir != "payments/rollypay" ||
-		p.Build[0].Image != "ghcr.io/getmikan/adapter-rollypay" || len(p.Reuse) != 5 {
+		p.Build[0].Image != "ghcr.io/getmikan/adapter-rollypay" || len(p.Reuse) != 6 {
 		t.Fatalf("plan: %+v", p)
 	}
 	for id, digest := range p.Reuse {
@@ -491,7 +490,7 @@ func TestReleasePlanSelfContainedTool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Build) != 5 || p.Reuse["telegram"] != digestA || len(p.Reuse) != 1 {
+	if len(p.Build) != 6 || p.Reuse["telegram"] != digestA || len(p.Reuse) != 1 {
 		t.Fatalf("shared code: %+v", p)
 	}
 	if _, err := makeReleasePlan("../..", ms, prev, []string{"tools/telegram/Dockerfile"}); err == nil || !strings.Contains(err.Error(), "telegram changed") {
