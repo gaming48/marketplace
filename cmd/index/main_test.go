@@ -82,8 +82,15 @@ func realIndex(t *testing.T) ([]catalog.Manifest, catalog.Index) {
 }
 
 // digestFlags is a -digest for every real adapter: digestA for yookassa, digestB for the rest.
-var digestFlags = []string{"-digest", "yookassa=" + digestA, "-digest", "cardlink=" + digestB, "-digest", "coinso=" + digestB, "-digest", "cryptobot=" + digestB,
-	"-digest", "platega=" + digestB, "-digest", "rollypay=" + digestB, "-digest", "telegram=" + digestB}
+var digestFlags = []string{
+	"-digest", "yookassa=" + digestA,
+	"-digest", "cardlink=" + digestB,
+	"-digest", "coinso=" + digestB,
+	"-digest", "cryptobot=" + digestB,
+	"-digest", "platega=" + digestB,
+	"-digest", "rollypay=" + digestB,
+	"-digest", "telegram=" + digestB,
+}
 
 // version is the version the real adapters are at.
 func version(t *testing.T) string {
