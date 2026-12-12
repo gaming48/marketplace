@@ -156,7 +156,9 @@ func TestSignVerifyRoundTrip(t *testing.T) {
 		t.Fatal("index.json.sig without the release key")
 	}
 	idx, err := catalog.Open(data, string(sig), key)
-	if err != nil || idx.Version != 1 || len(idx.Adapters) != 7 || !slices.ContainsFunc(idx.Adapters, func(e catalog.Entry) bool { return e.ID == "yookassa" && e.Digest == digestA && e.MinPanel == "0.4.3" && e.Category == "payments" }) || !bytes.Contains(data, []byte(`"category": "payments"`)) {
+	if err != nil || idx.Version != 1 || len(idx.Adapters) != 7 || !slices.ContainsFunc(idx.Adapters, func(e catalog.Entry) bool {
+		return e.ID == "yookassa" && e.Digest == digestA && e.MinPanel == "0.4.3" && e.Category == "payments"
+	}) || !bytes.Contains(data, []byte(`"category": "payments"`)) {
 		t.Fatalf("index: %v %+v", err, idx)
 	}
 
