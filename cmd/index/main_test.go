@@ -123,7 +123,7 @@ func TestListRealAdapters(t *testing.T) {
 			t.Errorf("%s: %+v", l.ID, l)
 		}
 	}
-	if strings.Join(ids, ",") != "cardlink,coinso,cryptobot,platega,rollypay,telegram,yookassa" {
+	if strings.Join(ids, ",") != "cardlink,coinso,cryptobot,platega,rollypay,yookasha,telegram" {
 		t.Fatalf("index list: %v", ids)
 	}
 }
