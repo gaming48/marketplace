@@ -26,7 +26,6 @@ jobs:
           go-version-file: go.mod
       - name: gofmt
         run: |
-          gofmt -d cmd/index/main_test.go || true
           unformatted="$(gofmt -l .)"
           if [ -n "$unformatted" ]; then echo "not gofmt-ed:"; echo "$unformatted"; exit 1; fi
       - run: go vet ./...
