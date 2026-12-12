@@ -28,6 +28,7 @@ Each needs panel 0.5.1.0 or later (the bot: the release it is built from).
 | [`cryptobot`](payments/cryptobot) | @CryptoBot (Crypto Pay): cryptocurrency, priced in fiat | RUB, USD, EUR | webhook |
 | [`platega`](payments/platega) | Platega: SBP, cards, Sberpay, crypto | RUB | webhook |
 | [`rollypay`](payments/rollypay) | RollyPay: SBP, cards, crypto | RUB | webhook |
+| [`coinso`](payments/coinso) | Coinso: cards, SBP, crypto, P2P and Telegram Stars | RUB | webhook, browser checkout |
 
 Each needs panel 0.4.3 or later.
 
